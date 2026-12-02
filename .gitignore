@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+backend/data/
+.env
+.venv/
+test-results/
+*.zip
+Thumbs.db
+.DS_Store
