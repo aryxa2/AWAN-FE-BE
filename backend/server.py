@@ -12,8 +12,9 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from .database import (DEFAULT_DB, camera_dict, check_password, connect,
-                       hash_password, initialize)
+from .database import (DEFAULT_DB, DEFAULT_REGISTER_ROLE, camera_dict,
+                       check_password, connect, hash_password, initialize,
+                       user_profile)
 
 LOG = logging.getLogger('transitin.api')
 
@@ -93,12 +94,16 @@ class APIHandler(BaseHTTPRequestHandler):
 
     def admin(self, db):
         token_hash = hashlib.sha256(self.session_token().encode()).hexdigest()
-        row = db.execute('''SELECT a.id,a.name,a.email,a.refresh_seconds
+        row = db.execute('''SELECT a.id,a.name,a.email,a.role,a.nim,a.refresh_seconds
             FROM sessions s JOIN admins a ON a.id=s.admin_id
             WHERE s.token_hash=? AND s.expires_at>?''', (token_hash, time.time())).fetchone()
         if not row:
             raise APIError(401, 'Sesi berakhir. Silakan masuk kembali.')
-        return dict(row)
+        return user_profile(row)
+
+    def require_permission(self, user, permission):
+        if permission not in user['permissions']:
+            raise APIError(403, 'Akses ditolak. Peran Anda tidak memiliki izin untuk fitur ini.')
 
     def rate_limit(self, action, limit=8):
         key = (self.client_address[0], action)
@@ -158,20 +163,26 @@ class APIHandler(BaseHTTPRequestHandler):
                     db.commit()
                     return self.respond(200, {'message':'Preferensi tersimpan.', 'user':self.admin(db)})
                 if method == 'GET' and path == '/api/dashboard':
+                    self.require_permission(current, 'activity')
                     period = query.get('period', ['today'])[0]
                     row = db.execute('SELECT * FROM analytics WHERE period=?', (period,)).fetchone()
                     if not row:
                         raise APIError(400, 'Periode tidak valid.')
-                    counts = db.execute('SELECT count(*) total, sum(online) online FROM cameras').fetchone()
-                    return self.respond(200, {'metrics':dict(row), 'cctv':dict(counts),
-                                             'sample':True, 'updated_at':self.server.simulation_time.isoformat()})
+                    payload = {'metrics':dict(row), 'sample':True,
+                               'updated_at':self.server.simulation_time.isoformat()}
+                    if 'cameras' in current['permissions']:
+                        counts = db.execute('SELECT count(*) total, sum(online) online FROM cameras').fetchone()
+                        payload['cctv'] = dict(counts)
+                    return self.respond(200, payload)
                 if method == 'GET' and path == '/api/activity':
+                    self.require_permission(current, 'activity')
                     period = query.get('period', ['today'])[0]
                     if period not in ('today','yesterday','7d','30d'):
                         raise APIError(400, 'Periode tidak valid.')
                     rows = db.execute('SELECT hour,users FROM activity WHERE period=? ORDER BY hour', (period,))
                     return self.respond(200, {'items':[dict(r) for r in rows], 'period':period, 'sample':True})
                 if method == 'GET' and (path == '/api/cameras' or path.startswith('/api/cameras/')):
+                    self.require_permission(current, 'cameras')
                     rows = db.execute('''SELECT c.*,s.name station FROM cameras c JOIN stations s ON s.id=c.station_id ORDER BY c.id''')
                     cameras = [camera_dict(r,self.server.simulation_time) for r in rows]
                     if path != '/api/cameras':
@@ -184,6 +195,7 @@ class APIHandler(BaseHTTPRequestHandler):
                         return self.respond(200, {'camera':camera,'history':history,'sample':True})
                     return self.respond(200, {'items':cameras,'sample':True})
                 if method == 'GET' and path == '/api/stations':
+                    self.require_permission(current, 'map')
                     rows = db.execute('SELECT * FROM stations')
                     stations = []
                     for row in rows:
@@ -195,6 +207,7 @@ class APIHandler(BaseHTTPRequestHandler):
                         stations.append(station)
                     return self.respond(200, {'items':stations, 'sample':True})
                 if method == 'GET' and path == '/api/schedules':
+                    self.require_permission(current, 'schedules')
                     params, conditions = [], []
                     for key,column in [('service','j.service'),('station','j.station_id')]:
                         value = query.get(key,[''])[0]
@@ -210,7 +223,8 @@ class APIHandler(BaseHTTPRequestHandler):
                     where = ' WHERE '+' AND '.join(conditions) if conditions else ''
                     order = 'DESC' if query.get('order',['asc'])[0] == 'desc' else 'ASC'
                     rows = db.execute('SELECT j.*,s.name station FROM schedules j JOIN stations s ON s.id=j.station_id'+where+' ORDER BY departure '+order,params)
-                    return self.respond(200, {'items':[dict(r) for r in rows], 'sample':True,'timezone':'Asia/Jakarta'})
+                    stations = [dict(r) for r in db.execute('SELECT id, name FROM stations ORDER BY name')]
+                    return self.respond(200, {'items':[dict(r) for r in rows], 'stations':stations, 'sample':True,'timezone':'Asia/Jakarta'})
                 raise APIError(404, 'Endpoint tidak ditemukan.')
         except APIError as error:
             self.respond(error.status, {'error':error.message})
@@ -242,7 +256,8 @@ class APIHandler(BaseHTTPRequestHandler):
         if not invite or invite['remaining_uses'] <= 0 or datetime.fromisoformat(invite['expires_at']) <= datetime.now(timezone.utc):
             raise APIError(400,'Kode undangan tidak valid, habis, atau kedaluwarsa.')
         try:
-            db.execute('INSERT INTO admins(name,email,password_hash) VALUES (?,?,?)',(name,email,hashed))
+            db.execute('INSERT INTO admins(name,email,password_hash,role) VALUES (?,?,?,?)',
+                       (name,email,hashed,DEFAULT_REGISTER_ROLE))
         except sqlite3.IntegrityError:
             raise APIError(409,'Email sudah terdaftar. Silakan masuk.')
         db.execute('UPDATE invitations SET remaining_uses=remaining_uses-1 WHERE code=?',(invitation,))
@@ -267,5 +282,5 @@ class APIHandler(BaseHTTPRequestHandler):
         cookie = f'transitin_session={token}; HttpOnly; SameSite=Lax; Path=/'
         if body.get('remember') is True:
             cookie += f'; Max-Age={duration}'
-        user = {k:row[k] for k in ('id','name','email','refresh_seconds')}
+        user = user_profile(row)
         self.respond(200,{'message':'Berhasil masuk.','user':user},cookie)

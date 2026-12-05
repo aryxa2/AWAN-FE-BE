@@ -16,6 +16,53 @@ DEFAULT_DB = Path(__file__).parent / 'data' / 'transitin.sqlite3'
 DEMO_EMAIL = 'admin@transitin.id'
 DEMO_PASSWORD = 'sandi123'
 DEMO_INVITATION = 'TRANSITIN-ADM-2025'
+DEFAULT_REGISTER_ROLE = 'operator_jadwal'
+
+ROLES = {
+    'administrator': {
+        'label': 'Administrator',
+        'default_section': 'overview',
+        'permissions': ['overview', 'activity', 'cameras', 'map', 'schedules'],
+    },
+    'analis_pengguna': {
+        'label': 'Analis Pengguna',
+        'default_section': 'activity',
+        'permissions': ['activity'],
+    },
+    'operator_stasiun': {
+        'label': 'Operator Pemantauan Stasiun',
+        'default_section': 'cameras',
+        'permissions': ['cameras', 'map'],
+    },
+    'operator_jadwal': {
+        'label': 'Operator Jadwal Kereta',
+        'default_section': 'schedules',
+        'permissions': ['schedules'],
+    },
+}
+
+TEAM_ACCOUNTS = [
+    ('Mochammad Kresna Satriawansyah', DEMO_EMAIL, '103012430030', 'administrator'),
+    ('Rizky Febriyanto', 'rizky@transitin.id', '103012400173', 'analis_pengguna'),
+    ('Muhammad Husni Naufal Kurniawan', 'husni@transitin.id', '103012400034', 'operator_stasiun'),
+    ('Dafa Izul Haq', 'dafa@transitin.id', '103012400316', 'operator_jadwal'),
+]
+
+
+def user_profile(row):
+    role_key = row['role'] if row['role'] in ROLES else DEFAULT_REGISTER_ROLE
+    meta = ROLES[role_key]
+    return {
+        'id': row['id'],
+        'name': row['name'],
+        'email': row['email'],
+        'nim': row['nim'] or '',
+        'role': role_key,
+        'role_label': meta['label'],
+        'default_section': meta['default_section'],
+        'permissions': list(meta['permissions']),
+        'refresh_seconds': row['refresh_seconds'],
+    }
 
 
 def hash_password(password):
@@ -48,7 +95,9 @@ def initialize(path=DEFAULT_DB):
         db.executescript('''
         CREATE TABLE IF NOT EXISTS admins (
           id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
-          password_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'operator_jadwal',
+          nim TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
           refresh_seconds INTEGER NOT NULL DEFAULT 30
         );
         CREATE TABLE IF NOT EXISTS sessions (
@@ -83,9 +132,19 @@ def initialize(path=DEFAULT_DB):
           users INTEGER NOT NULL, PRIMARY KEY(period,hour)
         );
         ''')
-        if not db.execute('SELECT 1 FROM admins WHERE email=?', (DEMO_EMAIL,)).fetchone():
-            db.execute('INSERT INTO admins(name,email,password_hash) VALUES (?,?,?)',
-                       ('Arya', DEMO_EMAIL, hash_password(DEMO_PASSWORD)))
+        cols = {row['name'] for row in db.execute('PRAGMA table_info(admins)')}
+        if 'role' not in cols:
+            db.execute("ALTER TABLE admins ADD COLUMN role TEXT NOT NULL DEFAULT 'operator_jadwal'")
+        if 'nim' not in cols:
+            db.execute("ALTER TABLE admins ADD COLUMN nim TEXT NOT NULL DEFAULT ''")
+        for member_name, email, nim, role in TEAM_ACCOUNTS:
+            existing = db.execute('SELECT id, nim FROM admins WHERE email=?', (email,)).fetchone()
+            if not existing:
+                db.execute('INSERT INTO admins(name,email,password_hash,role,nim) VALUES (?,?,?,?,?)',
+                           (member_name, email, hash_password(DEMO_PASSWORD), role, nim))
+            elif not existing['nim']:
+                db.execute('UPDATE admins SET name=?, role=?, nim=? WHERE id=?',
+                           (member_name, role, nim, existing['id']))
         # Reusable classroom invitation; server validates usage and expiry atomically.
         expires = (datetime.now(timezone.utc) + timedelta(days=365)).isoformat()
         db.execute('INSERT OR IGNORE INTO invitations VALUES (?,?,?)',

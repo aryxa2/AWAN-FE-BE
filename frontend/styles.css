@@ -23,3 +23,56 @@ dialog{border:1px solid #dfe6f0;border-radius:10px;padding:0;width:520px;max-wid
 @media(max-width:760px){.sidebar{transform:translateX(-100%);width:222px;transition:transform .2s;box-shadow:8px 0 24px #15233312;top:60px}.sidebar.open{transform:translateX(0)}.sidebar .brand{display:none}.workspace{margin-left:0}.mobile-only{display:inline-flex}.topbar{height:60px;padding:0 14px}.topbar .badge{display:none}.topbar-actions{gap:7px}.profile>span:not(.avatar){display:none}.main-content{padding:22px 15px 14px}.breadcrumbs{gap:8px;font-size:11px}.heading-line h1{font-size:24px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}.metric{padding:14px}.metric:nth-child(2){border-right:0}.metric:nth-child(-n+2){border-bottom:1px solid var(--line)}.metric-label{font-size:9px}.metric-number{font-size:31px}.metric-caption{font-size:10px}.chart-panel,.map-panel,.schedule-panel{padding:18px}.section-head{gap:10px}.section-head h2{font-size:17px}.section-head h2 .badge{display:none}.section-head>.badge{font-size:8px}.activity-chart{min-height:170px}.chart-panel .note{font-size:10px}.camera-visual{height:170px}.camera-body{padding:11px}.camera-overlay>span:last-child{display:none}.camera-id{font-size:7px}.camera-sim{font-size:7px}.station-map{height:300px}.map-route-label text{font-size:8px}.map-name{font-size:12px}.map-caption{font-size:9px}.map-canvas{min-height:260px}.auth-main{padding-top:70px}.register-main{padding-top:28px}.dashboard-footer{flex-wrap:wrap}.legend{gap:12px;font-size:9px}}
 @media(max-width:420px){.auth-card{padding:24px 20px}.register-main .auth-card{padding:23px 20px}.auth-main{padding-left:15px;padding-right:15px}.login-title h1{font-size:18px}.camera-grid{grid-template-columns:1fr}.camera-visual{height:195px}.camera-heading .badge{font-size:9px}.camera-body>p{min-height:0}.camera-foot{margin-top:15px}.section-head>.badge{display:none}.chart-panel .section-head{flex-direction:column}.page-heading h1{font-size:22px}.heading-line .badge{font-size:7px}.table-footer{flex-wrap:wrap}.map-panel,.schedule-panel,.chart-panel{padding:15px}.metric{padding:12px 9px}.metric-label{font-size:8px}.filter-row{gap:6px}.filter-row .segments button{padding:5px 7px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* Tugas 12: Profil Anggota (/tim) & Pratinjau role */
+.auth-team-link{margin-top:14px;padding-top:14px;border-top:1px solid #f5f6fa;text-align:center;font-size:12px}
+.auth-team-link a{display:inline-flex;align-items:center;gap:6px;font-weight:550;color:var(--blue-dark)}
+.auth-team-link .icon{width:15px;height:15px}
+.preview-card{margin-top:16px;padding:20px 24px}
+.preview-card h2{font-size:15px;font-weight:600}
+.preview-card .auth-subtitle{margin-bottom:14px}
+.preview-roles{display:grid;grid-template-columns:1fr;gap:8px}
+.preview-role-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:38px;padding:8px 12px;font-size:12px;text-align:left}
+.preview-role-btn small{font-size:10px;color:var(--blue);font-weight:500}
+.preview-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 16px;margin-bottom:20px;background:#eef3fc;border:1px solid #d5e2f8;border-radius:var(--radius)}
+.preview-banner strong{font-size:12px;color:var(--blue-dark);display:block}
+.preview-banner p{font-size:11px;margin-top:2px}
+.preview-banner-tools{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.preview-banner-tools select{min-height:36px;padding:6px 10px;font-size:12px;width:auto;min-width:210px}
+.preview-banner-tools .secondary{min-height:36px;padding:6px 12px;font-size:11px;white-space:nowrap}
+.metrics.three-cols{grid-template-columns:repeat(3,minmax(0,1fr))}
+.team-page{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.team-topbar{height:70px;background:white;border-bottom:1px solid #f1f3f9;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:0;z-index:30}
+.team-nav-btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 15px;font-size:12px;text-decoration:none}
+.team-nav-btn:hover{text-decoration:none}
+.team-main{flex:1;width:100%;max-width:1080px;margin:0 auto;padding:34px 28px 28px}
+.team-header{margin-bottom:24px}
+.team-header p{font-size:13px;margin-top:8px}
+.team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.member-card{padding:22px;display:flex;flex-direction:column;gap:14px}
+.member-head{display:flex;align-items:center;gap:14px}
+.member-avatar{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--soft-blue);color:var(--blue-dark);border:1px solid #d4e2fc;font-size:15px;font-weight:650;letter-spacing:.4px;flex-shrink:0}
+.member-identity{min-width:0}
+.member-identity h2{font-size:16px;font-weight:600;line-height:1.35;color:var(--ink)}
+.member-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px}
+.member-nim{font-size:12px;color:var(--muted);font-family:monospace}
+.member-desc{font-size:13px;line-height:1.6;color:#3d4a5c}
+.team-note{margin-top:20px}
+.admin-hub{padding:22px 24px;margin-bottom:24px}
+.admin-hub-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.hub-card{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #e7ebf4;border-radius:6px;background:#fafbfe;text-align:left;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.hub-card:hover{border-color:#9ab7e8;background:#f0f5ff;text-decoration:none}
+.hub-card .icon{width:18px;height:18px;color:var(--blue-dark);margin-top:2px}
+.hub-card strong{display:block;font-size:12px;font-weight:600;line-height:1.35}
+.hub-card small{display:block;font-size:10px;color:var(--muted);margin-top:3px;line-height:1.35}
+@media(max-width:1190px){.admin-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+  .team-topbar{height:60px;padding:0 16px}
+  .team-main{padding:22px 16px}
+  .team-grid{grid-template-columns:1fr;gap:14px}
+  .preview-banner{flex-direction:column;align-items:stretch}
+  .preview-banner-tools{flex-direction:column;align-items:stretch}
+  .preview-banner-tools select{width:100%}
+  .metrics.three-cols{grid-template-columns:1fr}
+  .metrics.three-cols .metric{border-right:0;border-bottom:1px solid var(--line)}
+  .metrics.three-cols .metric:last-child{border-bottom:0}
+}

@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 def main():
     root = Path(__file__).resolve().parent
-    output = root.parent / 'TransitIn_Tugas11_FE_BE.zip'
+    output = root.parent / 'TransitIn_Tugas12_FE_BE.zip'
     excluded_dirs = {'.git', '__pycache__', '.venv', 'node_modules', 'test-results'}
     files = []
     for path in root.rglob('*'):

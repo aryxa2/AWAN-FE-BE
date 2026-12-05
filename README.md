@@ -1,8 +1,8 @@
-# TransitIn Admin — Tugas 11
+# TransitIn Admin — Tugas 12
 
 **KOMPUTASI AWAN DAN TERDISTRIBUSI — ARSITEKTUR KOMPUTASI AWAN**
 
-Implementasi frontend dan backend yang saling bertukar data menggunakan **HTTP request/response**, berdasarkan desain halaman masuk, pendaftaran, dan dashboard TransitIn. Website ini digunakan pengelola, bukan penumpang.
+Lanjutan proyek TransitIn dari Tugas 11 dengan penambahan halaman publik **Profil Anggota** (`/tim`), penerapan **hak akses berbasis role** pada frontend dan backend (HTTP 403), mode **Pratinjau role** untuk demonstrasi frontend tanpa backend lokal, serta konfigurasi deployment **Vercel**. Website ini digunakan pengelola, bukan penumpang.
 
 ## Jalankan di Windows
 
@@ -32,15 +32,28 @@ py -3 run.py --frontend-port 5174 --backend-port 8001 --open
 
 Linux/macOS: `python3 run.py --open`.
 
-## Akun untuk demonstrasi
+## Akun untuk demonstrasi & hak akses (Tugas 12)
 
-| Isian | Nilai |
-|---|---|
-| Email | `admin@transitin.id` |
-| Kata sandi | `sandi123` |
-| Kode undangan pendaftaran | `TRANSITIN-ADM-2025` |
+Semua akun demo memakai kata sandi **`sandi123`**. Kode undangan pendaftaran umum: **`TRANSITIN-ADM-2025`** (pendaftaran baru tidak otomatis mendapatkan akses Administrator; role bawaan adalah `Operator Jadwal Kereta`).
 
-Tombol **Pakai akun demo** mengisi kolom; klik **Masuk** untuk mengirim login ke backend. Akun baru memerlukan kata sandi minimal 8 karakter. Kode undangan demo mempunyai 100 penggunaan dan berlaku 365 hari sejak database dibuat. Kode dapat diganti sebelum startup melalui variabel lingkungan `TRANSITIN_INVITATION`.
+| Anggota | NIM | Email | Role | Hak akses fitur |
+|---|---|---|---|---|
+| Mochammad Kresna Satriawansyah | `103012430030` | `admin@transitin.id` | Administrator | Seluruh fitur (`overview`, `activity`, `cameras`, `map`, `schedules`) |
+| Rizky Febriyanto | `103012400173` | `rizky@transitin.id` | Analis Pengguna | Statistik pengguna, grafik pengguna aktif, filter periode |
+| Muhammad Husni Naufal Kurniawan | `103012400034` | `husni@transitin.id` | Operator Pemantauan Stasiun | Kepadatan CCTV, status/detail kamera, peta stasiun |
+| Dafa Izul Haq | `103012400316` | `dafa@transitin.id` | Operator Jadwal Kereta | Jadwal KRL/MRT/LRT, pencarian, filter, urut keberangkatan |
+
+### Cara menguji halaman `/tim` dan hak akses role
+
+1. **Halaman publik `/tim`**: Buka `http://127.0.0.1:5173/tim` (atau `https://<domain-vercel>/tim`) langsung tanpa login. Refresh halaman untuk memastikan tetap terbuka di `/tim`. Mengklik kartu anggota tidak melakukan login otomatis.
+2. **Uji role backend (HTTP 200 & 403)**:
+   - Masuk sebagai `dafa@transitin.id` (`sandi123`): dashboard hanya menampilkan jadwal kereta dan hanya memanggil `GET /api/schedules`. Jika mencoba meminta `GET /api/cameras` atau `GET /api/cameras/CAM-01`, backend mengembalikan **HTTP 403**.
+   - Masuk sebagai `rizky@transitin.id`: hanya melihat statistik & grafik pengguna; permintaan ke `/api/cameras`, `/api/stations`, `/api/schedules` ditolak dengan **403**.
+   - Masuk sebagai `husni@transitin.id`: hanya melihat pemantauan CCTV & peta stasiun; permintaan ke `/api/dashboard`, `/api/activity`, `/api/schedules` ditolak dengan **403**.
+   - Masuk sebagai `admin@transitin.id`: dapat mengakses seluruh fitur operasional.
+3. **Pratinjau role (tanpa backend)**: Pada halaman login, bagian **Pratinjau role** memungkinkan dosen memilih salah satu dari 4 role menggunakan data simulasi lokal, terpisah dari sesi login akun sebenarnya.
+
+Tombol **Pakai akun demo** mengisi kolom login Administrator; klik **Masuk** untuk mengirim login ke backend. Akun baru memerlukan kata sandi minimal 8 karakter. Kode undangan demo mempunyai 100 penggunaan dan berlaku 365 hari sejak database dibuat. Kode dapat diganti sebelum startup melalui variabel lingkungan `TRANSITIN_INVITATION`.
 
 ## Teknologi dan alur HTTP
 
@@ -129,15 +142,24 @@ Selesaikan login GitHub bila diminta. Jangan memasukkan password atau token ke s
 
 Alternatif apabila GitHub CLI sudah terpasang dan login: setelah commit lokal, gunakan `gh repo create transitin-awan-fe-be --private --source . --remote origin --push`. Berikan akses dosen atau sesuaikan visibilitas repository dengan aturan kelas.
 
+## Deploy frontend ke Vercel
+
+Proyek sudah menyertakan [vercel.json](vercel.json) dengan `outputDirectory: "frontend"` dan aturan rewrite untuk `/tim`, `/login`, `/register`, dan `/dashboard` agar URL langsung maupun refresh halaman berjalan normal.
+
+1. Push repository ke GitHub.
+2. Buka [Vercel](https://vercel.com), klik **Add New… → Project**, lalu pilih repository GitHub proyek ini.
+3. Biarkan pengaturan build default (Framework Preset: **Other**, karena `vercel.json` sudah mengarahkan output ke folder `frontend`).
+4. Klik **Deploy**. Setelah selesai, halaman `/tim` dapat dibuka langsung tanpa login, dan fitur **Pratinjau role** dapat digunakan untuk memeriksa tampilan tiap role menggunakan data simulasi tanpa backend lokal.
+
 ## ZIP untuk LMS
 
-ZIP yang diberikan sudah berisi source frontend/backend, aset, tes, dan dokumentasi. Setelah mengedit, buat ulang:
+ZIP yang diberikan sudah berisi source frontend/backend, aset, tes, `vercel.json`, dan dokumentasi. Setelah mengedit, buat ulang:
 
 ```powershell
 py -3 make_zip.py
 ```
 
-Hasil `TransitIn_Tugas11_FE_BE.zip` berada di folder induk proyek. Unggah ZIP ini ke LMS dan lampirkan tautan repository sesuai kolom pengumpulan. Jangan mengumpulkan hanya screenshot atau tautan website.
+Hasil `TransitIn_Tugas12_FE_BE.zip` berada di folder induk proyek. Unggah ZIP ini ke LMS dan lampirkan tautan repository serta URL Vercel sesuai kolom pengumpulan. Jangan mengumpulkan hanya screenshot atau tautan website.
 
 ## Kredit
 

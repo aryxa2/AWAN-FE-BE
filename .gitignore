@@ -7,3 +7,5 @@ test-results/
 *.zip
 Thumbs.db
 .DS_Store
+AKSES_DAN_CARA_JALAN.txt
+requirements.txt

@@ -49,15 +49,28 @@ class HTTPIntegrationTests(unittest.TestCase):
         connection.close()
         return status,data
 
-    def login(self):
-        status,data=self.request('/api/login','POST',{'email':'admin@transitin.id','password':'sandi123'})
+    def login(self, email='admin@transitin.id', password='sandi123'):
+        status,data=self.request('/api/login','POST',{'email':email,'password':password})
         self.assertEqual(status,200,data)
+        return data
 
     def test_health_and_static_page(self):
         self.assertEqual(self.request('/api/health')[0],200)
         status,page=self.request('/login')
         self.assertEqual(status,200)
         self.assertIn('/app.js',page)
+        tim_status,tim_page=self.request('/tim')
+        self.assertEqual(tim_status,200)
+        self.assertIn('/app.js',tim_page)
+        sim_status,sim_js=self.request('/simulation.js')
+        self.assertEqual(sim_status,200)
+        for expected in (
+            'Mochammad Kresna Satriawansyah', '103012430030',
+            'Rizky Febriyanto', '103012400173',
+            'Muhammad Husni Naufal Kurniawan', '103012400034',
+            'Dafa Izul Haq', '103012400316',
+        ):
+            self.assertIn(expected, sim_js)
         self.assertEqual(self.request('/server.py')[0],404)
 
     def test_protected_endpoints_require_session(self):
@@ -79,15 +92,51 @@ class HTTPIntegrationTests(unittest.TestCase):
 
     def test_registration_persistence_duplicate_and_hash(self):
         body={'name':'Penguji Baru','email':'penguji@example.com','password':'Password123!',
-              'password_confirmation':'Password123!','invitation':'TRANSITIN-ADM-2025','accept_terms':True}
+              'password_confirmation':'Password123!','invitation':'TRANSITIN-ADM-2025','accept_terms':True,
+              'role':'administrator'}
         self.assertEqual(self.request('/api/register','POST',body)[0],201)
         self.assertEqual(self.request('/api/register','POST',body)[0],409)
         with connect(self.db_path) as db:
-            row=db.execute('SELECT password_hash FROM admins WHERE email=?',(body['email'],)).fetchone()
+            row=db.execute('SELECT password_hash, role FROM admins WHERE email=?',(body['email'],)).fetchone()
             self.assertTrue(row[0].startswith('pbkdf2_sha256$'))
             self.assertNotIn('Password123!',row[0])
+            self.assertNotEqual(row[1],'administrator')
         self.assertEqual(self.request('/api/login','POST',body)[0],200)
-        self.assertEqual(self.request('/api/me')[1]['user']['name'],'Penguji Baru')
+        user=self.request('/api/me')[1]['user']
+        self.assertEqual(user['name'],'Penguji Baru')
+        self.assertNotEqual(user['role'],'administrator')
+        self.assertEqual(self.request('/api/cameras')[0],403)
+
+    def test_role_based_access_control(self):
+        cases = [
+            ('admin@transitin.id', 'administrator', 'overview',
+             ['/api/dashboard', '/api/activity', '/api/cameras', '/api/cameras/CAM-01', '/api/stations', '/api/schedules'],
+             []),
+            ('rizky@transitin.id', 'analis_pengguna', 'activity',
+             ['/api/dashboard', '/api/activity'],
+             ['/api/cameras', '/api/cameras/CAM-01', '/api/stations', '/api/schedules']),
+            ('husni@transitin.id', 'operator_stasiun', 'cameras',
+             ['/api/cameras', '/api/cameras/CAM-01', '/api/stations'],
+             ['/api/dashboard', '/api/activity', '/api/schedules']),
+            ('dafa@transitin.id', 'operator_jadwal', 'schedules',
+             ['/api/schedules'],
+             ['/api/dashboard', '/api/activity', '/api/cameras', '/api/cameras/CAM-01', '/api/stations']),
+        ]
+        for email, expected_role, expected_section, allowed, forbidden in cases:
+            self.cookie = ''
+            login_data = self.login(email)
+            self.assertEqual(login_data['user']['role'], expected_role)
+            self.assertEqual(login_data['user']['default_section'], expected_section)
+            me_data = self.request('/api/me')[1]
+            self.assertEqual(me_data['user']['role'], expected_role)
+            for path in allowed:
+                status, data = self.request(path)
+                self.assertEqual(status, 200, f'{email} should access {path}, got {status}: {data}')
+                if email == 'rizky@transitin.id' and path == '/api/dashboard':
+                    self.assertNotIn('cctv', data)
+            for path in forbidden:
+                status, _ = self.request(path)
+                self.assertEqual(status, 403, f'{email} should be forbidden on {path}, got {status}')
 
     def test_registration_validation_and_invitation(self):
         body={'name':'Tester','email':'valid@example.com','password':'Password123',

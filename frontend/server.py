@@ -28,7 +28,7 @@ class FrontendHandler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path.startswith('/api/'):
             return self.proxy()
-        if path in ('/','/login','/register','/dashboard'):
+        if path in ('/','/login','/register','/dashboard','/tim'):
             file = ROOT / 'index.html'
         else:
             file = (ROOT / unquote(path).lstrip('/')).resolve()
