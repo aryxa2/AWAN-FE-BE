@@ -1,6 +1,6 @@
 # TransitIn Admin — Tugas 12
 
-**KOMPUTASI AWAN DAN TERDISTRIBUSI — ARSITEKTUR KOMPUTASI AWAN**
+**KOMPUTASI AWAN DAN TERDISTRIBUSI - ARSITEKTUR KOMPUTASI AWAN**
 
 Lanjutan proyek TransitIn dari Tugas 11 dengan penambahan halaman publik **Profil Anggota** (`/tim`), penerapan **hak akses berbasis role** pada frontend dan backend (HTTP 403), mode **Pratinjau role** untuk demonstrasi frontend tanpa backend lokal, serta konfigurasi deployment **Vercel**. Website ini digunakan pengelola, bukan penumpang.
 
